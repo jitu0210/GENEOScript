@@ -14,9 +14,9 @@ export default function Header({ currentEvent, projectName, currentTheme, status
         {/* Logo */}
         <div className="flex items-center gap-2 flex-shrink-0">
           <div className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-black"
-            style={{ background: 'var(--ec)', color: '#08080E' }}>FS</div>
+            style={{ background: 'var(--ec)', color: '#08080E' }}>GS</div>
           <span className="text-sm font-bold tracking-tight text-fs-text hidden sm:block">
-            Fam<span style={{ color: 'var(--ec)' }}>Script</span>
+            GENEO<span style={{ color: 'var(--ec)' }}>Script</span>
           </span>
         </div>
 

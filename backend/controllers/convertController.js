@@ -1,10 +1,10 @@
-﻿const { parseFamScript }   = require('../services/parserService')
-const { validateFamScript } = require('../services/validatorService')
+const { parseGENEOScript }   = require('../services/parserService')
+const { validateGENEOScript } = require('../services/validatorService')
 const { generateMermaid }  = require('../services/mermaidService')
 const { importMermaid }    = require('../services/importerService')
-const { normalise, modelToFamScript, parseJsonInput } = require('../services/converterService')
+const { normalise, modelToGENEOScript, parseJsonInput } = require('../services/converterService')
 
-const VALID_MODES = new Set(['fam2json', 'fam2mermaid', 'mermaid2fam', 'json2mermaid', 'json2fam'])
+const VALID_MODES = new Set(['geneo2json', 'geneo2mermaid', 'mermaid2geneo', 'json2mermaid', 'json2geneo'])
 
 /** POST /api/convert */
 exports.convert = (req, res) => {
@@ -25,28 +25,28 @@ exports.convert = (req, res) => {
     let stats  = ''
 
     switch (mode) {
-      case 'fam2json': {
-        const model = parseFamScript(text)
+      case 'geneo2json': {
+        const model = parseGENEOScript(text)
         if (model.parseErrors.length) throw new Error(model.parseErrors[0])
         if (!model.nodes.length)      throw new Error('No PERSON blocks found')
-        const warnings = validateFamScript(model)
+        const warnings = validateGENEOScript(model)
         output = JSON.stringify({ nodes: model.nodes, relations: model.relations }, null, 2)
         stats  = `${model.nodes.length} persons, ${model.relations.length} relations${warnings.length ? ` · ${warnings.length} warning(s)` : ''}`
         break
       }
-      case 'fam2mermaid': {
-        const model = parseFamScript(text)
+      case 'geneo2mermaid': {
+        const model = parseGENEOScript(text)
         if (model.parseErrors.length) throw new Error(model.parseErrors[0])
         if (!model.nodes.length)      throw new Error('No PERSON blocks found')
-        const warnings = validateFamScript(model)
+        const warnings = validateGENEOScript(model)
         output = generateMermaid(model)
         stats  = `${model.nodes.length} persons, ${model.relations.length} relations${warnings.length ? ` · ${warnings.length} warning(s)` : ''}`
         break
       }
-      case 'mermaid2fam': {
+      case 'mermaid2geneo': {
         const model = importMermaid(text)
         if (!model.nodes.length) throw new Error('No nodes found in Mermaid code')
-        output = modelToFamScript(model)
+        output = modelToGENEOScript(model)
         stats  = `${model.nodes.length} persons, ${model.relations.length} relations`
         break
       }
@@ -56,9 +56,9 @@ exports.convert = (req, res) => {
         stats  = `${model.nodes.length} persons`
         break
       }
-      case 'json2fam': {
+      case 'json2geneo': {
         const model = parseJsonInput(text)
-        output = modelToFamScript(model)
+        output = modelToGENEOScript(model)
         stats  = `${model.nodes.length} persons, ${model.relations.length} relations`
         break
       }

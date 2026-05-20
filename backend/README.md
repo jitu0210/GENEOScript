@@ -1,4 +1,4 @@
-﻿# FamScript Backend
+# GENEOScript Backend
 
 Express.js REST API. No database — all data is processed in memory.
 
@@ -26,4 +26,4 @@ Runs on http://localhost:5000
 | GET    | /api/health             | —                      | { status, timestamp }             |
 
 ### Convert modes
-`fam2json` · `fam2mermaid` · `mermaid2fam` · `json2mermaid` · `json2fam`
+`geneo2json` · `geneo2mermaid` · `mermaid2geneo` · `json2mermaid` · `json2geneo`

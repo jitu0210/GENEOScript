@@ -1,6 +1,6 @@
 ﻿/**
  * projectModel.js
- * Plain-object schemas for FamScript internal data model.
+ * Plain-object schemas for GENEOScript internal data model.
  * No ORM — data lives in localStorage on the client; backend is stateless.
  */
 

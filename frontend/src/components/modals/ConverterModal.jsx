@@ -2,23 +2,23 @@ import { useState } from 'react'
 import { api } from '../../lib/api.js'
 
 const MODES = [
-  { id: 'fam2json',    label: 'FAMScript → JSON',    inputLabel: 'Input — FAMScript' },
-  { id: 'fam2mermaid', label: 'FAMScript → Mermaid', inputLabel: 'Input — FAMScript' },
-  { id: 'mermaid2fam', label: 'Mermaid → FAMScript', inputLabel: 'Input — Mermaid Code' },
-  { id: 'json2mermaid',label: 'JSON → Mermaid',      inputLabel: 'Input — JSON Project' },
-  { id: 'json2fam',    label: 'JSON → FAMScript',    inputLabel: 'Input — JSON Project' },
+  { id: 'geneo2json',    label: 'GENEOScript → JSON',    inputLabel: 'Input — GENEOScript' },
+  { id: 'geneo2mermaid', label: 'GENEOScript → Mermaid', inputLabel: 'Input — GENEOScript' },
+  { id: 'mermaid2geneo', label: 'Mermaid → GENEOScript', inputLabel: 'Input — Mermaid Code' },
+  { id: 'json2mermaid',  label: 'JSON → Mermaid',        inputLabel: 'Input — JSON Project' },
+  { id: 'json2geneo',    label: 'JSON → GENEOScript',    inputLabel: 'Input — JSON Project' },
 ]
 
 export default function ConverterModal({ editorContent, onLoadIntoEditor, onClose }) {
-  const [mode, setMode]     = useState('fam2json')
+  const [mode, setMode]     = useState('geneo2json')
   const [input, setInput]   = useState('')
   const [output, setOutput] = useState('')
   const [status, setStatus] = useState({ type: '', msg: '' })
   const [loading, setLoading] = useState(false)
 
   const currentMode = MODES.find(m => m.id === mode)
-  const isFamInput  = mode === 'fam2json' || mode === 'fam2mermaid'
-  const canLoad     = (mode === 'mermaid2fam' || mode === 'json2fam') && !!output
+  const isFamInput  = mode === 'geneo2json' || mode === 'geneo2mermaid'
+  const canLoad     = (mode === 'mermaid2geneo' || mode === 'json2geneo') && !!output
 
   const switchMode = (id) => { setMode(id); setInput(''); setOutput(''); setStatus({ type: '', msg: '' }) }
 
@@ -55,7 +55,7 @@ export default function ConverterModal({ editorContent, onLoadIntoEditor, onClos
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal-box" style={{ width: '80vw', maxWidth: 1000, height: '80vh' }}>
+      <div className="modal-box" style={{ width: 'min(80vw, 1000px)', height: '80vh' }}>
         <div className="modal-header">
           <h3 className="text-sm font-bold text-fs-text">Syntax Converter</h3>
           <div className="flex gap-2">

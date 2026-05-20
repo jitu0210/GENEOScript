@@ -20,5 +20,5 @@ app.get('/api/health', (_req, res) =>
 );
 
 app.listen(PORT, () => {
-  console.log(`FamScript API running → http://localhost:${PORT}`);
+  console.log(`GENEOScript API running → http://localhost:${PORT}`);
 });

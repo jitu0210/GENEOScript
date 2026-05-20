@@ -11,7 +11,7 @@ export default function MermaidModal({ code, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal-box" style={{ width: '60vw', maxWidth: 860 }}>
+      <div className="modal-box" style={{ width: 'min(60vw, 860px)', maxHeight: '80vh' }}>
         <div className="modal-header">
           <h3 className="text-sm font-bold text-fs-text">Generated Mermaid Code</h3>
           <div className="flex gap-2">

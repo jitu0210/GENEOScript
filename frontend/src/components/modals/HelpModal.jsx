@@ -31,10 +31,10 @@ function Table({ headers, rows }) {
 const TAB_CONTENT = {
   intro: () => (
     <div className="space-y-4">
-      <p className="text-sm leading-relaxed" style={{ color: '#c4c4e0' }}><strong style={{ color: '#eaeaf5' }}>FamScript</strong> is a code-first family tree language. Write structured text describing people and their relationships — the tool compiles it instantly into a colour-coded, zoomable diagram.</p>
+      <p className="text-sm leading-relaxed" style={{ color: '#c4c4e0' }}><strong style={{ color: '#eaeaf5' }}>GENEOScript</strong> is a code-first family tree language. Write structured text describing people and their relationships — the tool compiles it instantly into a colour-coded, zoomable diagram.</p>
       <div className="text-xs font-bold uppercase tracking-widest text-muted mb-2">How It Works</div>
       <div className="flex flex-wrap gap-2">
-        {[['1','Write FamScript','PERSON blocks + RELATION statements'],['2','Compile','Click Compile or Ctrl+Enter'],['3','Visual Tree','Rendered with zoom & pan'],['4','Export','SVG, PNG, JPG, MD, JSON']].map(([n,l,d]) => (
+        {[['1','Write GENEOScript','PERSON blocks + RELATION statements'],['2','Compile','Click Compile or Ctrl+Enter'],['3','Visual Tree','Rendered with zoom & pan'],['4','Export','SVG, PNG, JPG, MD, JSON']].map(([n,l,d]) => (
           <div key={n} className="flex-1 min-w-[120px] border rounded-lg p-3 text-center" style={{ background: '#161625', borderColor: '#222238' }}>
             <div className="w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center mx-auto mb-1" style={{ background: 'var(--ec)', color: '#08080E' }}>{n}</div>
             <div className="text-xs font-semibold text-fs-text">{l}</div>
@@ -111,9 +111,9 @@ export default function HelpModal({ onClose }) {
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal-box" style={{ width: '75vw', maxWidth: 900, height: '85vh' }}>
+      <div className="modal-box" style={{ width: 'min(75vw, 900px)', height: '85vh' }}>
         <div className="modal-header">
-          <h3 className="text-sm font-bold text-fs-text">FamScript Reference Guide</h3>
+          <h3 className="text-sm font-bold text-fs-text">GENEOScript Reference Guide</h3>
           <button onClick={onClose} className="btn-sm">Close</button>
         </div>
 

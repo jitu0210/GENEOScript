@@ -1,7 +1,7 @@
 ﻿{
   "name": "famscript-backend",
   "version": "1.0.0",
-  "description": "FamScript Visual Builder REST API",
+  "description": "GENEOScript Visual Builder REST API",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

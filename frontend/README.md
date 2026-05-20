@@ -1,4 +1,4 @@
-﻿# FamScript Frontend
+﻿# GENEOScript Frontend
 
 React 18 + Vite + TailwindCSS. All project data stored in localStorage.
 

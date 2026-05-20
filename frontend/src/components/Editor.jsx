@@ -14,7 +14,7 @@ export default function Editor({ isDual, activeSide, script, onScriptChange, onS
   }
 
   return (
-    <div className="flex flex-col border-r" style={{ width: '40%', minWidth: 260, borderColor: '#222238' }}>
+    <div className="flex flex-col w-full h-full overflow-hidden">
       {/* Pane header */}
       {isDual ? (
         <div className="flex border-b flex-shrink-0" style={{ borderColor: '#222238' }}>
@@ -30,8 +30,8 @@ export default function Editor({ isDual, activeSide, script, onScriptChange, onS
       ) : (
         <div className="flex items-center gap-2 px-3 py-2 border-b flex-shrink-0" style={{ borderColor: '#222238' }}>
           <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: 'var(--ec)' }} />
-          <span className="text-xs font-semibold text-muted uppercase tracking-wider">FamScript Editor</span>
-          <span className="ml-auto text-[10px] text-muted">Ctrl+Enter to compile</span>
+          <span className="text-xs font-semibold text-muted uppercase tracking-wider">GENEOScript Editor</span>
+          <span className="ml-auto text-[10px] text-muted hidden sm:block">Ctrl+Enter to compile</span>
         </div>
       )}
 
@@ -41,7 +41,9 @@ export default function Editor({ isDual, activeSide, script, onScriptChange, onS
         onKeyDown={handleKeyDown}
         spellCheck={false}
         autoComplete="off"
-        placeholder="// Type FamScript here, or click Load Sample"
+        autoCorrect="off"
+        autoCapitalize="off"
+        placeholder="// Type GENEOScript here, or click Load Sample"
         className="flex-1 w-full p-4 editor-textarea resize-none"
       />
     </div>

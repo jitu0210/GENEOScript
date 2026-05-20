@@ -8,7 +8,7 @@ const PARENT_TYPES  = new Set(['PARENT_OF','FATHER_OF','MOTHER_OF']);
 const CHILD_TYPES   = new Set(['CHILD_OF','SON_OF','DAUGHTER_OF']);
 const MARRIAGE_TYPES = new Set(['MARRIED_TO','CORE_COUPLE']);
 
-function validateFamScript(model) {
+function validateGENEOScript(model) {
   const errors  = [];
   const { nodes, relations } = model;
   const nodeMap = new Map(nodes.map(n => [n.id, n]));
@@ -75,4 +75,4 @@ function detectCircular(nodes, relations) {
   return errors;
 }
 
-module.exports = { validateFamScript };
+module.exports = { validateGENEOScript };

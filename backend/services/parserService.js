@@ -1,4 +1,4 @@
-﻿function parseFamScript(text) {
+﻿function parseGENEOScript(text) {
   const nodeMap     = new Map();
   const relations   = [];
   const parseErrors = [];
@@ -39,4 +39,4 @@
   return { nodes: Array.from(nodeMap.values()), relations, parseErrors };
 }
 
-module.exports = { parseFamScript };
+module.exports = { parseGENEOScript };

@@ -13,7 +13,7 @@ export default function MermaidEditorModal({ editorContent, currentTheme, onLoad
   const setMsg = (type, msg) => setStatus({ type, msg })
 
   const loadFromFam = async () => {
-    if (!editorContent?.trim()) { setMsg('error', 'FamScript editor is empty — load or write a script first.'); return }
+    if (!editorContent?.trim()) { setMsg('error', 'GENEOScript editor is empty — load or write a script first.'); return }
     try {
       const res = await api.compile(editorContent)
       if (!res.success) { setMsg('error', 'Parse error: ' + (res.parseErrors[0] || 'unknown')); return }
@@ -48,7 +48,7 @@ export default function MermaidEditorModal({ editorContent, currentTheme, onLoad
   const loadIntoEditor = async () => {
     if (!code.trim()) { setMsg('error', 'Mermaid editor is empty.'); return }
     try {
-      const res = await api.convert('mermaid2fam', code)
+      const res = await api.convert('mermaid2geneo', code)
       onLoadIntoEditor(res.output)
       onClose()
     } catch (e) { setMsg('error', e.message) }
@@ -73,12 +73,12 @@ export default function MermaidEditorModal({ editorContent, currentTheme, onLoad
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal-box" style={{ width: '85vw', maxWidth: 1100, height: '82vh' }}>
+      <div className="modal-box" style={{ width: 'min(85vw, 1100px)', height: '82vh' }}>
         <div className="modal-header">
           <h3 className="text-sm font-bold text-fs-text">Mermaid Code Editor</h3>
           <div className="flex gap-2 flex-wrap">
-            <button onClick={loadFromFam}    className="btn-sm">Load from FamScript</button>
-            <button onClick={loadIntoEditor} className="btn-sm btn-sm-accent">→ Load into FamScript Editor</button>
+            <button onClick={loadFromFam}    className="btn-sm">Load from GENEOScript</button>
+            <button onClick={loadIntoEditor} className="btn-sm btn-sm-accent">→ Load into GENEOScript Editor</button>
             <button onClick={copyCode}       className="btn-sm">{copied ? 'Copied!' : 'Copy Code'}</button>
             <button onClick={onClose}        className="btn-sm">Close</button>
           </div>
@@ -102,7 +102,7 @@ export default function MermaidEditorModal({ editorContent, currentTheme, onLoad
               </button>
             </div>
             <div ref={previewRef} className="flex-1 overflow-auto p-4 flex items-center justify-center">
-              <p className="text-muted text-sm text-center">Write Mermaid code and click <strong>Render</strong>,<br />or use <strong>Load from FamScript</strong> to start.</p>
+              <p className="text-muted text-sm text-center">Write Mermaid code and click <strong>Render</strong>,<br />or use <strong>Load from GENEOScript</strong> to start.</p>
             </div>
           </div>
         </div>

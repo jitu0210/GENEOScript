@@ -2,7 +2,7 @@
   return text.replace(/^﻿/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
 }
 
-function modelToFamScript(model) {
+function modelToGENEOScript(model) {
   const lines = [];
   for (const n of model.nodes) {
     lines.push('PERSON ' + n.id);
@@ -24,4 +24,4 @@ function parseJsonInput(text) {
   throw new Error('JSON must have a "nodes" array. Use the JSON Project export first.');
 }
 
-module.exports = { normalise, modelToFamScript, parseJsonInput };
+module.exports = { normalise, modelToGENEOScript, parseJsonInput };

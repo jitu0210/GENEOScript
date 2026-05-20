@@ -50,7 +50,7 @@ function _raster(svgHtml, mime, filename) {
 }
 
 function _watermark(ctx, w, h) {
-  const label  = 'FamScript'
+  const label  = 'GENEOScript'
   const fsz    = Math.max(11, Math.round(Math.min(w, h) * 0.022))
   const logoSz = fsz + 4, gap = 5, padX = 9, padY = 6, margin = 14
   ctx.save()
@@ -69,7 +69,7 @@ function _watermark(ctx, w, h) {
   ctx.fill()
   ctx.fillStyle = '#08080E'; ctx.font = `800 ${Math.round(logoSz * 0.54)}px sans-serif`
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillText('FS', lx + logoSz / 2, ly + logoSz / 2)
+  ctx.fillText('GS', lx + logoSz / 2, ly + logoSz / 2)
   ctx.fillStyle = '#eaeaf5'; ctx.font = `700 ${fsz}px sans-serif`
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
   ctx.fillText(label, lx + logoSz + gap, by + boxH / 2)
@@ -84,9 +84,9 @@ export function exportMarkdown(mermaidCode, projectName, suffix = '') {
   downloadBlob(new Blob([md], { type: 'text/markdown;charset=utf-8' }), filename)
 }
 
-export function exportFamScript(text, projectName, suffix = '') {
+export function exportGENEOScript(text, projectName, suffix = '') {
   const base     = (projectName || 'family-tree').replace(/\s+/g, '-').toLowerCase()
-  const filename = suffix ? `${base}-${suffix}.fam` : `${base}.fam`
+  const filename = suffix ? `${base}-${suffix}.gen` : `${base}.gen`
   downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), filename)
 }
 
