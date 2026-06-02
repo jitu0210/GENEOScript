@@ -19,9 +19,11 @@ function modelToGENEOScript(model) {
 
 function parseJsonInput(text) {
   const obj = JSON.parse(text);
-  if (Array.isArray(obj.nodes)) return obj;
-  if (obj.groom && Array.isArray(obj.groom.nodes)) return obj.groom;
-  throw new Error('JSON must have a "nodes" array. Use the JSON Project export first.');
+  let model;
+  if (Array.isArray(obj.nodes)) model = obj;
+  else if (obj.groom && Array.isArray(obj.groom.nodes)) model = obj.groom;
+  else throw new Error('JSON must have a "nodes" array. Use the JSON Project export first.');
+  return { ...model, relations: Array.isArray(model.relations) ? model.relations : [] };
 }
 
 module.exports = { normalise, modelToGENEOScript, parseJsonInput };

@@ -5,7 +5,7 @@ const TABS = [
   { id: 'syntax',     label: 'Syntax'       },
   { id: 'relations',  label: 'Relations'    },
   { id: 'validation', label: 'Validation'   },
-  { id: 'events',     label: 'Events'       },
+  { id: 'samples',    label: 'Samples'      },
   { id: 'canvas',     label: 'Canvas'       },
   { id: 'io',         label: 'Import/Export'},
   { id: 'example',    label: 'Full Example' },
@@ -75,11 +75,11 @@ const TAB_CONTENT = {
       <Table headers={['Icon','Meaning']} rows={[['✓ green','Compiled cleanly'],['⚠ yellow','Warnings — review advised'],['✗ red','Error — fix before rendering'],['ℹ blue','General message']]} />
     </div>
   ),
-  events: () => (
+  samples: () => (
     <div className="space-y-4">
-      <p className="text-sm text-muted">Select a ceremony from the dropdown — accent colour and layout adapt instantly.</p>
-      <Table headers={['Event','Canvas','Description']} rows={[['Wedding (Vivah)','Dual','Groom + Bride side-by-side'],['Engagement (Sagai)','Single','Engagement ceremony'],['Mundan','Single',"Child's first haircut"],['Namkaran','Single','Baby naming ceremony'],['Annaprashan','Single','First rice-feeding'],['Vastu Puja','Single','House-warming'],['Upanayana','Single','Sacred thread ceremony'],['Godh Bharai','Single','Baby shower'],['Birthday','Single','Birthday celebration'],['Custom Event','Single','Any occasion']]} />
-      <Tip>Wedding is the only event with two independent canvases side-by-side. Switch tabs freely — scripts are saved automatically.</Tip>
+      <p className="text-sm text-muted">Pick a pre-built family type from the sidebar dropdown and click <strong style={{ color: '#eaeaf5' }}>◆ Load Sample</strong> to populate the editor instantly.</p>
+      <Table headers={['Sample','Description']} rows={[['Small Family','2 parents, 2 children + paternal grandparents (3 gen)'],['Nuclear Family','Grandparents, parents + 3 children'],['Joint Family','Grandparents with 2 married sons and their children'],['Extended Family','Grandparents, parents, uncle/aunt, cousins'],['Single Parent Family','Mother with 2 children and maternal grandparents'],['Blended Family','Remarried couple with step-children + shared child'],['Multi-Generational','4 full generations (great-grandparents to grandchildren)'],['Large Family','Grandparents, 3 married children, 6 grandchildren']]} />
+      <Tip>Each sample uses realistic Indian names and correct GEN codes. Edit any loaded sample freely — all changes are auto-saved.</Tip>
     </div>
   ),
   canvas: () => (
@@ -98,9 +98,8 @@ const TAB_CONTENT = {
   ),
   example: () => (
     <div className="space-y-4">
-      <p className="text-sm text-muted">A complete 3-generation wedding script. Paste into the editor to see it immediately.</p>
-      <div className="text-xs font-bold uppercase tracking-widest text-muted">Groom's Family</div>
-      <Code>{`PERSON GROOM_GDF_P2_001\nNAME Mohan Kumar\nAGE 78\nGENDER M\nGEN G+2\n\nPERSON GROOM_DAD_P1_001\nNAME Rajesh Kumar\nAGE 55\nGENDER M\nGEN G+1\n\nPERSON GROOM_G0_001\nNAME Arjun Kumar\nAGE 28\nGENDER M\nGEN G0\n\nRELATION GROOM_GDF_P2_001 MARRIED_TO GROOM_GDM_P2_001\nRELATION GROOM_GDF_P2_001 FATHER_OF  GROOM_DAD_P1_001\nRELATION GROOM_DAD_P1_001 FATHER_OF  GROOM_G0_001`}</Code>
+      <p className="text-sm text-muted">A complete 3-generation nuclear family. Paste into the editor and hit Compile to see it rendered.</p>
+      <Code>{`PERSON GDF_P2_001\nNAME Ramesh Gupta\nAGE 70\nGENDER M\nGEN G+2\n\nPERSON GDM_P2_001\nNAME Sarla Gupta\nAGE 66\nGENDER F\nGEN G+2\n\nPERSON DAD_P1_001\nNAME Manoj Gupta\nAGE 44\nGENDER M\nGEN G+1\n\nPERSON MOM_P1_001\nNAME Lata Gupta\nAGE 41\nGENDER F\nGEN G+1\n\nPERSON SON_G0_001\nNAME Rahul Gupta\nAGE 18\nGENDER M\nGEN G0\n\nPERSON DAU_G0_001\nNAME Priya Gupta\nAGE 15\nGENDER F\nGEN G0\n\nRELATION GDF_P2_001 MARRIED_TO GDM_P2_001\nRELATION GDF_P2_001 FATHER_OF  DAD_P1_001\nRELATION GDM_P2_001 MOTHER_OF  DAD_P1_001\nRELATION DAD_P1_001 MARRIED_TO MOM_P1_001\nRELATION DAD_P1_001 FATHER_OF  SON_G0_001\nRELATION MOM_P1_001 MOTHER_OF  SON_G0_001\nRELATION DAD_P1_001 FATHER_OF  DAU_G0_001\nRELATION MOM_P1_001 MOTHER_OF  DAU_G0_001`}</Code>
     </div>
   ),
 }

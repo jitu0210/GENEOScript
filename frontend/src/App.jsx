@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { EVENTS } from './constants/events.js'
-import { SAMPLES } from './constants/samples.js'
+import { SAMPLES, DEFAULT_SAMPLE } from './constants/samples.js'
 import { useLocalStorage } from './hooks/useLocalStorage.js'
 import { api } from './lib/api.js'
 import { exportSVG, exportPNG, exportJPG, exportMarkdown, exportGENEOScript, exportJSON } from './lib/export.js'
@@ -15,443 +14,392 @@ import HelpModal       from './components/modals/HelpModal.jsx'
 import ConverterModal  from './components/modals/ConverterModal.jsx'
 import MermaidEditorModal from './components/modals/MermaidEditorModal.jsx'
 
+const APP_COLOR       = '#C8FF3E'
+const APP_COLOR_LIGHT = 'rgba(200,255,62,0.05)'
+
 let mmdRenderCounter = 0
+
+/* ── Activity Bar ─────────────────────────────────────────────────────────── */
+function ActivityBar({ activeSection, onToggle }) {
+  const items = [
+    { key: 'explorer', icon: <ExplorerIcon />, label: 'Explorer' },
+    { key: 'search',   icon: <SearchIcon />,   label: 'Search' },
+    { key: 'help',     icon: <HelpIcon />,     label: 'Help' },
+    { key: 'settings', icon: <SettingsIcon />, label: 'Settings' },
+  ]
+  return (
+    <div className="flex flex-col items-center flex-shrink-0 select-none"
+      style={{ width: 48, background: 'var(--vsc-actbar)', borderRight: '1px solid #252526' }}>
+      <div className="flex-1 flex flex-col items-center w-full pt-1">
+        {items.slice(0, 3).map(it => (
+          <button key={it.key} title={it.label}
+            className={`actbar-btn ${activeSection === it.key ? 'active' : ''}`}
+            onClick={() => onToggle(it.key)}>
+            {it.icon}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-col items-center w-full pb-1">
+        {items.slice(3).map(it => (
+          <button key={it.key} title={it.label}
+            className={`actbar-btn ${activeSection === it.key ? 'active' : ''}`}
+            onClick={() => onToggle(it.key)}>
+            {it.icon}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ── Status Bar ───────────────────────────────────────────────────────────── */
+function StatusBar({ status, lineCount, colNum, zoom }) {
+  const statusColors = {
+    idle: '#007acc', compiling: '#007acc',
+    ok: '#007acc', warning: '#cca700', error: '#c72e0f'
+  }
+  const statusLabels = { idle: 'Ready', compiling: 'Compiling…', ok: 'OK', warning: 'Warnings', error: 'Error' }
+  const bg = statusColors[status] || '#007acc'
+  return (
+    <div className="flex items-center flex-shrink-0 overflow-hidden select-none"
+      style={{ height: 22, background: bg, borderTop: '1px solid rgba(0,0,0,0.3)' }}>
+      <div className="statusbar-item gap-1.5">
+        <span style={{ fontSize: 10 }}>⎇</span>
+        <span>main</span>
+      </div>
+      <div className="statusbar-item">
+        <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'rgba(255,255,255,0.7)', display: 'inline-block' }} />
+        <span>{statusLabels[status] || status}</span>
+      </div>
+      <div className="ml-auto flex items-center">
+        <div className="statusbar-item">Ln {lineCount}, Col {colNum}</div>
+        <div className="statusbar-item" style={{ borderLeft: '1px solid rgba(255,255,255,0.2)' }}>Spaces: 2</div>
+        <div className="statusbar-item" style={{ borderLeft: '1px solid rgba(255,255,255,0.2)' }}>UTF-8</div>
+        <div className="statusbar-item" style={{ borderLeft: '1px solid rgba(255,255,255,0.2)' }}>GENEOScript</div>
+        <div className="statusbar-item" style={{ borderLeft: '1px solid rgba(255,255,255,0.2)' }}>
+          {zoom}%
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ── SVG Icons ────────────────────────────────────────────────────────────── */
+function ExplorerIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M3 3h8v2H3zm0 4h8v2H3zm0 4h6v2H3zm10-8h2l4 4v13H13V3zm2 1.5V8h3.5z"/>
+    </svg>
+  )
+}
+function SearchIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="22" y2="22"/>
+    </svg>
+  )
+}
+function HelpIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+  )
+}
+function SettingsIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  )
+}
 
 export default function App() {
   /* ── persistent state ── */
-  const [currentEvent,  setCurrentEventRaw]  = useLocalStorage('fam_event',       'wedding')
-  const [projectName,   setProjectName]       = useLocalStorage('fam_projectName', 'My Family Tree')
-  const [currentTheme,  setCurrentTheme]      = useLocalStorage('fam_theme',       'dark')
-  const [scripts,       setScripts]           = useLocalStorage('fam_scripts',     { single: '', groom: '', bride: '' })
+  const [projectName,  setProjectName]  = useLocalStorage('fam_projectName', 'My Family Tree')
+  const [currentTheme, setCurrentTheme] = useLocalStorage('fam_theme',       'dark')
+  const [script,       setScript]       = useLocalStorage('fam_script',       '')
 
   /* ── ui state ── */
-  const [activeSide,   setActiveSide]   = useState('groom')
-  const [status,       setStatus]       = useState('idle')
-  const [consoleLogs,  setConsoleLogs]  = useState([])
-  const [sidebarOpen,  setSidebarOpen]  = useState(false)
-  const [mobileView,   setMobileView]   = useState('editor') // 'editor' | 'preview'
+  const [status,         setStatus]         = useState('idle')
+  const [consoleLogs,    setConsoleLogs]     = useState([])
+  const [mobileView,     setMobileView]      = useState('editor')
+  const [activeSection,  setActiveSection]   = useState('explorer')
+  const [sidebarVisible, setSidebarVisible]  = useState(true)
+  const [cursorPos,      setCursorPos]       = useState({ line: 1, col: 1 })
+  const [canvasZoom,     setCanvasZoom]      = useState(100)
+  const [treeStats,      setTreeStats]       = useState(null)
 
   /* ── svg / model / mermaid state ── */
-  const [svgs,    setSvgs]    = useState({ single: null, groom: null, bride: null })
-  const [mermaids,setMermaids]= useState({ single: '', groom: '', bride: '' })
-  const [models,  setModels]  = useState({ single: null, groom: null, bride: null })
+  const [svg,     setSvg]     = useState(null)
+  const [mermaid, setMermaid] = useState('')
+  const [model,   setModel]   = useState(null)
 
   /* ── modals ── */
-  const [showMermaid,  setShowMermaid]  = useState(false)
-  const [showHelp,     setShowHelp]     = useState(false)
-  const [showConverter,setShowConverter]= useState(false)
-  const [showMmdEditor,setShowMmdEditor]= useState(false)
+  const [showMermaid,   setShowMermaid]   = useState(false)
+  const [showHelp,      setShowHelp]      = useState(false)
+  const [showConverter, setShowConverter] = useState(false)
+  const [showMmdEditor, setShowMmdEditor] = useState(false)
 
-  /* ── file import ref ── */
-  const fileInputRef = useRef(null)
+  const fileInputRef  = useRef(null)
   const importModeRef = useRef('json')
 
-  const isDual = EVENTS[currentEvent]?.dual
-
-  /* ── apply event CSS vars ── */
+  /* ── CSS vars ── */
   useEffect(() => {
-    const ev = EVENTS[currentEvent]
-    document.documentElement.style.setProperty('--ec',       ev.color)
-    document.documentElement.style.setProperty('--ec-light', ev.ecLight)
-  }, [currentEvent])
+    document.documentElement.style.setProperty('--ec',       APP_COLOR)
+    document.documentElement.style.setProperty('--ec-light', APP_COLOR_LIGHT)
+  }, [])
 
-  /* ── render a Mermaid code string to SVG HTML (browser-side) ── */
+  /* ── render Mermaid ── */
   const renderMermaid = useCallback(async (code) => {
-    const mermaid = window.mermaid
-    mermaid.initialize({ startOnLoad: false, theme: currentTheme, securityLevel: 'loose' })
+    const mmd = window.mermaid
+    mmd.initialize({ startOnLoad: false, theme: currentTheme, securityLevel: 'loose', flowchart: { curve: 'stepBefore', useMaxWidth: false, nodeSpacing: 80, rankSpacing: 80 } })
     const uid = `mmd_${++mmdRenderCounter}_${Date.now()}`
     try {
-      const { svg } = await mermaid.render(uid, code)
-      const tmp = document.getElementById('d' + uid)
-      if (tmp) tmp.remove()
+      const { svg: svgHtml } = await mmd.render(uid, code)
+      document.getElementById('d' + uid)?.remove()
       document.querySelectorAll(`body > [id^="dmmd_"]`).forEach(el => el.remove())
-      return svg
+      return svgHtml
     } catch (err) {
-      const tmp = document.getElementById('d' + uid)
-      if (tmp) tmp.remove()
+      document.getElementById('d' + uid)?.remove()
       throw err
     }
   }, [currentTheme])
 
-  /* ── save current editor script before switching ── */
-  const saveCurrentScript = useCallback((newScripts) => {
-    setScripts(prev => ({ ...prev, ...newScripts }))
-  }, [setScripts])
-
-  /* ── get active script text from state ── */
-  const getScript = (side) => scripts[side] || ''
-
-  /* ── compile single canvas ── */
-  const compileSingle = useCallback(async (text) => {
-    if (!text.trim()) {
-      setConsoleLogs([{ type: 'info', message: 'Editor is empty — load a sample or start writing GENEOScript.' }])
+  /* ── compile ── */
+  const compile = useCallback(async (text) => {
+    const src = text !== undefined ? text : script
+    if (!src.trim()) {
+      setConsoleLogs([{ type: 'info', message: 'Editor is empty — load a sample or start writing GENEOScript.', time: new Date() }])
       setStatus('idle'); return
     }
+    setStatus('compiling')
     try {
-      const res = await api.compile(text)
+      const res = await api.compile(src)
       if (!res.success) {
-        setConsoleLogs(res.parseErrors.map(m => ({ type: 'error', message: m })))
+        setConsoleLogs(res.parseErrors.map(m => ({ type: 'error', message: m, time: new Date() })))
         setStatus('error'); return
       }
-      setModels(p  => ({ ...p,  single: res.model }))
-      setMermaids(p => ({ ...p, single: res.mermaidCode }))
-      const svg = await renderMermaid(res.mermaidCode)
-      setSvgs(p => ({ ...p, single: svg }))
+      setModel(res.model)
+      setMermaid(res.mermaidCode)
+      setTreeStats({ persons: res.model.nodes.length, relations: res.model.relations.length })
+      const svgHtml = await renderMermaid(res.mermaidCode)
+      setSvg(svgHtml)
       const errs = res.validationErrors
-      const summary = { type: errs.length ? 'warning' : 'success', message: `Compiled · ${res.model.nodes.length} persons · ${res.model.relations.length} relations${errs.length ? ` · ${errs.length} warning(s)` : ''}` }
-      setConsoleLogs([summary, ...errs])
+      const summary = {
+        type: errs.length ? 'warning' : 'success',
+        message: `Compiled successfully · ${res.model.nodes.length} persons · ${res.model.relations.length} relations${errs.length ? ` · ${errs.length} warning(s)` : ''}`,
+        time: new Date()
+      }
+      setConsoleLogs([summary, ...errs.map(e => ({ ...e, time: new Date() }))])
       setStatus(errs.length ? 'warning' : 'ok')
     } catch (e) {
-      setConsoleLogs([{ type: 'error', message: 'Error: ' + e.message }])
+      setConsoleLogs([{ type: 'error', message: 'Render error: ' + e.message, time: new Date() }])
       setStatus('error')
     }
-  }, [renderMermaid])
-
-  /* ── compile wedding (dual) ── */
-  const compileWedding = useCallback(async (groomText, brideText) => {
-    const allLogs = []; let hasError = false
-
-    const compileSide = async (text, prefix, side) => {
-      if (!text.trim()) { setSvgs(p => ({ ...p, [side]: null })); return }
-      try {
-        const res = await api.compile(text)
-        if (!res.success) {
-          res.parseErrors.forEach(m => allLogs.push({ type: 'error', message: `[${prefix}] ${m}` }))
-          hasError = true; return
-        }
-        const errs = res.validationErrors
-        errs.forEach(e => allLogs.push({ ...e, message: `[${prefix}] ${e.message}` }))
-        setModels(p   => ({ ...p,   [side]: res.model }))
-        setMermaids(p => ({ ...p,   [side]: res.mermaidCode }))
-        const svg = await renderMermaid(res.mermaidCode)
-        setSvgs(p => ({ ...p, [side]: svg }))
-        allLogs.unshift({ type: errs.length ? 'warning' : 'success', message: `${prefix}'s side compiled · ${res.model.nodes.length} persons · ${res.model.relations.length} relations` })
-      } catch (e) {
-        allLogs.push({ type: 'error', message: `[${prefix}] Render failed: ${e.message}` })
-        hasError = true
-      }
-    }
-
-    await compileSide(groomText, 'Groom', 'groom')
-    await compileSide(brideText, 'Bride', 'bride')
-
-    if (!groomText.trim() && !brideText.trim()) {
-      setConsoleLogs([{ type: 'info', message: 'Both panels are empty — load a sample or start writing.' }])
-      setStatus('idle'); return
-    }
-    setConsoleLogs(allLogs)
-    setStatus(hasError ? 'error' : allLogs.some(l => l.type === 'warning') ? 'warning' : 'ok')
-  }, [renderMermaid])
-
-  /* ── main compile entry ── */
-  const compile = useCallback(async () => {
-    setStatus('compiling')
-    if (isDual) await compileWedding(getScript('groom'), getScript('bride'))
-    else        await compileSingle(getScript('single'))
-  }, [isDual, scripts, compileWedding, compileSingle])
+  }, [script, renderMermaid])
 
   /* ── re-render on theme change ── */
   useEffect(() => {
-    const rerender = async () => {
-      try {
-        if (isDual) {
-          if (mermaids.groom) { const svg = await renderMermaid(mermaids.groom); setSvgs(p => ({ ...p, groom: svg })) }
-          if (mermaids.bride) { const svg = await renderMermaid(mermaids.bride); setSvgs(p => ({ ...p, bride: svg })) }
-        } else {
-          if (mermaids.single) { const svg = await renderMermaid(mermaids.single); setSvgs(p => ({ ...p, single: svg })) }
-        }
-      } catch {}
-    }
-    rerender()
+    if (!mermaid) return
+    renderMermaid(mermaid).then(s => setSvg(s)).catch(() => {})
   }, [currentTheme]) // eslint-disable-line
 
-  /* ── switch event ── */
-  const switchEvent = (key) => {
-    setCurrentEventRaw(key)
-    const ev = EVENTS[key]
-    if (ev.dual) { setActiveSide('groom') }
-    setSvgs({ single: null, groom: null, bride: null })
-    setConsoleLogs([])
-    setStatus('idle')
-  }
-
-  /* ── switch editor tab (wedding) ── */
-  const switchSide = (side) => { setActiveSide(side) }
-
-  /* ── update script for current active editor ── */
-  const updateScript = (text) => {
-    if (isDual) setScripts(p => ({ ...p, [activeSide]: text }))
-    else        setScripts(p => ({ ...p, single: text }))
-  }
-
-  /* ── get current editor value ── */
-  const currentScript = isDual ? (scripts[activeSide] || '') : (scripts.single || '')
-
-  /* ── load sample ── */
-  const loadSample = () => {
-    if (isDual) {
-      setScripts(p => ({ ...p, groom: SAMPLES.groom, bride: SAMPLES.bride }))
-      setStatus('compiling')
-      compileWedding(SAMPLES.groom, SAMPLES.bride)
-    } else {
-      const key = SAMPLES[currentEvent] ? currentEvent : 'single'
-      const sample = SAMPLES[key]
-      setScripts(p => ({ ...p, single: sample }))
-      setStatus('compiling')
-      compileSingle(sample)
-    }
-  }
-
-  /* ── clear ── */
-  const clearAll = () => {
-    if (!confirm('Clear editor content?')) return
-    if (isDual) setScripts(p => ({ ...p, groom: '', bride: '' }))
-    else        setScripts(p => ({ ...p, single: '' }))
-    setSvgs({ single: null, groom: null, bride: null })
-    setConsoleLogs([])
-    setStatus('idle')
-  }
-
-  /* ── Ctrl+Enter global ── */
+  /* ── Ctrl+Enter ── */
   useEffect(() => {
     const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); compile() } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [compile])
 
-  /* ── boot: compile samples on first load ── */
+  /* ── boot ── */
   useEffect(() => {
-    const hasContent = isDual ? (scripts.groom || scripts.bride) : scripts.single
-    if (!hasContent) {
-      if (isDual) {
-        setScripts(p => ({ ...p, groom: SAMPLES.groom, bride: SAMPLES.bride }))
-        setTimeout(() => compileWedding(SAMPLES.groom, SAMPLES.bride), 100)
-      } else {
-        const key = SAMPLES[currentEvent] ? currentEvent : 'single'
-        setScripts(p => ({ ...p, single: SAMPLES[key] }))
-        setTimeout(() => compileSingle(SAMPLES[key]), 100)
-      }
+    if (!script.trim()) {
+      const initial = SAMPLES[DEFAULT_SAMPLE]
+      setScript(initial)
+      setTimeout(() => compile(initial), 100)
     } else {
-      setTimeout(() => {
-        if (isDual) compileWedding(scripts.groom || '', scripts.bride || '').catch(() => {})
-        else        compileSingle(scripts.single || '').catch(() => {})
-      }, 100)
+      setTimeout(() => compile(script), 100)
     }
   }, []) // eslint-disable-line
 
-  /* ── file import ── */
+  const loadSample = (key) => {
+    const text = SAMPLES[key] || SAMPLES[DEFAULT_SAMPLE]
+    setScript(text)
+    compile(text)
+  }
+
+  const clearAll = () => {
+    if (!confirm('Clear editor content?')) return
+    setScript(''); setSvg(null); setMermaid(''); setModel(null)
+    setConsoleLogs([]); setStatus('idle'); setTreeStats(null)
+  }
+
   const triggerImport = (mode) => { importModeRef.current = mode; fileInputRef.current?.click() }
 
   const handleFileImport = async (e) => {
-    const file = e.target.files[0]
-    if (!file) return
+    const file = e.target.files[0]; if (!file) return
     const text = await file.text()
-    try {
-      let res
-      if (importModeRef.current === 'json') res = await api.importJson(text)
-      else                                   res = await api.importMermaid(text)
 
-      setModels(p   => ({ ...p,   [isDual ? activeSide : 'single']: res }))
-      setMermaids(p => ({ ...p,   [isDual ? activeSide : 'single']: res.mermaidCode }))
-      const svg = await renderMermaid(res.mermaidCode)
-      setSvgs(p => ({ ...p, [isDual ? activeSide : 'single']: svg }))
-      setConsoleLogs([{ type: 'success', message: `Imported "${file.name}" · ${res.nodes.length} nodes · ${res.relations.length} relations` }])
+    // .gen files are GENEOScript — load directly into editor and compile
+    if (file.name.endsWith('.gen')) {
+      setScript(text)
+      compile(text)
+      setConsoleLogs([{ type: 'info', message: `Loaded GENEOScript file "${file.name}" into editor`, time: new Date() }])
+      e.target.value = ''
+      return
+    }
+
+    try {
+      const res = importModeRef.current === 'json' ? await api.importJson(text) : await api.importMermaid(text)
+      setModel(res); setMermaid(res.mermaidCode)
+      const s = await renderMermaid(res.mermaidCode); setSvg(s)
+      setConsoleLogs([{ type: 'success', message: `Imported "${file.name}" · ${res.nodes.length} nodes · ${res.relations.length} relations`, time: new Date() }])
       setStatus('ok')
     } catch (err) {
-      setConsoleLogs([{ type: 'error', message: 'Import error: ' + err.message }])
+      setConsoleLogs([{ type: 'error', message: 'Import error: ' + err.message, time: new Date() }])
       setStatus('error')
     }
     e.target.value = ''
   }
 
-  /* ── mermaid modal code ── */
-  const mermaidModalCode = isDual
-    ? `// GROOM'S SIDE\n${mermaids.groom || '// not compiled'}\n\n// BRIDE'S SIDE\n${mermaids.bride || '// not compiled'}`
-    : (mermaids.single || '')
+  const toggleSection = (key) => {
+    if (key === 'help') { setShowHelp(true); return }
+    if (key === 'settings') {
+      setActiveSection(v => v === 'settings' ? 'explorer' : 'settings')
+      setSidebarVisible(true); return
+    }
+    if (activeSection === key && sidebarVisible) { setSidebarVisible(false) }
+    else { setActiveSection(key); setSidebarVisible(true) }
+  }
 
+  const lineCount = (script || '').split('\n').length
   const pn = projectName
 
-  /* ── shared canvas header ── */
-  const CanvasHeader = ({ color, label }) => (
-    <div className="flex items-center gap-2 px-3 py-2 border-b flex-shrink-0"
-      style={{ borderColor: '#222238', background: '#0e0e1a' }}>
-      <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: color }} />
-      <span className="text-xs font-semibold" style={{ color }}>{label}</span>
-      <span className="ml-auto text-[10px] text-muted hidden sm:block">Scroll · Drag · Pinch</span>
-    </div>
-  )
-
   return (
-    <div className="flex flex-col h-screen overflow-hidden" style={{ background: '#08080E', color: '#eaeaf5' }}>
+    <div className="flex flex-col h-screen overflow-hidden" style={{ background: 'var(--vsc-bg)', color: 'var(--vsc-text)' }}>
 
       <Header
-        currentEvent={currentEvent}  projectName={projectName}  currentTheme={currentTheme}  status={status}
-        onEventChange={switchEvent}  onProjectNameChange={setProjectName}  onThemeChange={setCurrentTheme}
-        onHelp={() => setShowHelp(true)}  onCompile={compile}  onMenuToggle={() => setSidebarOpen(v => !v)}
+        projectName={projectName}   currentTheme={currentTheme}  status={status}
+        onProjectNameChange={setProjectName}  onThemeChange={setCurrentTheme}
+        onHelp={() => setShowHelp(true)}  onCompile={() => compile()}
+        onMenuToggle={() => setSidebarVisible(v => !v)}
       />
 
-      {/* Event bar */}
-      <div className="flex items-center gap-2 px-3 border-b flex-shrink-0 text-xs"
-        style={{ background: 'var(--ec-light)', borderColor: 'rgba(200,255,62,0.12)', minHeight: 36, paddingTop: 4, paddingBottom: 4 }}>
-        {/* Mobile: compact inline event selector */}
-        <select
-          className="sm:hidden select-dark py-0.5 flex-1 min-w-0 text-[11px]"
-          value={currentEvent}
-          onChange={e => switchEvent(e.target.value)}>
-          <option value="wedding">Wedding (Vivah)</option>
-          <option value="sagai">Engagement (Sagai)</option>
-          <option value="mundan">Mundan</option>
-          <option value="namkaran">Namkaran</option>
-          <option value="annaprashan">Annaprashan</option>
-          <option value="vastu">Vastu Puja</option>
-          <option value="upanayana">Upanayana</option>
-          <option value="godhbharai">Godh Bharai</option>
-          <option value="birthday">Birthday</option>
-          <option value="custom">Custom Event</option>
-        </select>
-        {/* Desktop: event badge + description */}
-        <span className="hidden sm:inline font-bold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider flex-shrink-0"
-          style={{ background: 'var(--ec)', color: '#08080E' }}>{EVENTS[currentEvent]?.name}</span>
-        <span className="hidden sm:inline text-muted truncate">{EVENTS[currentEvent]?.desc}</span>
-        {isDual && (
-          <span className="ml-auto text-[10px] font-semibold px-2 py-0.5 rounded border flex-shrink-0"
-            style={{ color: 'var(--ec)', borderColor: 'var(--ec)' }}>Dual Canvas</span>
-        )}
-      </div>
-
-      {/* Main area */}
       <main className="flex flex-1 overflow-hidden min-h-0">
 
-        {/* Mobile sidebar overlay backdrop */}
-        {sidebarOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden"
-            style={{ background: 'rgba(8,8,14,0.7)' }}
-            onClick={() => setSidebarOpen(false)} />
+        {/* Activity Bar */}
+        <ActivityBar activeSection={sidebarVisible ? activeSection : null} onToggle={toggleSection} />
+
+        {/* Sidebar / Explorer */}
+        {sidebarVisible && (
+          <Sidebar
+            activeSection={activeSection}
+            hasSvg={!!svg}  hasMmd={!!mermaid}  hasScript={!!script.trim()}
+            currentTheme={currentTheme}  onThemeChange={setCurrentTheme}
+            onLoadSample={loadSample}  onClear={clearAll}
+            onImportJson={() => { triggerImport('json') }}
+            onImportMermaid={() => { triggerImport('mermaid') }}
+            onExportSvg={()  => svg     && exportSVG(svg,     `${pn}.svg`)}
+            onExportPng={()  => svg     && exportPNG(svg,     `${pn}.png`)}
+            onExportJpg={()  => svg     && exportJPG(svg,     `${pn}.jpg`)}
+            onExportMd={()   => mermaid && exportMarkdown(mermaid, pn)}
+            onExportFam={()  => script.trim() && exportGENEOScript(script, pn)}
+            onExportJson={() => exportJSON({ projectName: pn, version: '1.0', nodes: model?.nodes || [], relations: model?.relations || [], settings: { theme: currentTheme } })}
+            onViewMermaid={() => { if (!mermaid.trim()) return alert('Compile a tree first.'); setShowMermaid(true) }}
+            onConverter={() => setShowConverter(true)}
+            onMermaidEditor={() => setShowMmdEditor(true)}
+          />
         )}
 
-        {/* Sidebar — fixed overlay on < lg, static on lg+ */}
-        <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:relative z-40 lg:z-auto h-full transition-transform duration-200`}>
-          <Sidebar
-            isDual={isDual}
-            hasSingleSvg={!!svgs.single}    hasGroomSvg={!!svgs.groom}      hasBrideSvg={!!svgs.bride}
-            hasSingleMmd={!!mermaids.single} hasGroomMmd={!!mermaids.groom}  hasBrideMmd={!!mermaids.bride}
-            hasSingleScript={!!(scripts.single?.trim())} hasGroomScript={!!(scripts.groom?.trim())} hasBrideScript={!!(scripts.bride?.trim())}
-            onLoadSample={loadSample}  onClear={clearAll}
-            onImportJson={() => { triggerImport('json'); setSidebarOpen(false) }}
-            onImportMermaid={() => { triggerImport('mermaid'); setSidebarOpen(false) }}
-            onExportSvg={()  => svgs.single   && exportSVG(svgs.single,   `${pn}.svg`)}
-            onExportPng={()  => svgs.single   && exportPNG(svgs.single,   `${pn}.png`)}
-            onExportJpg={()  => svgs.single   && exportJPG(svgs.single,   `${pn}.jpg`)}
-            onExportMd={()   => mermaids.single && exportMarkdown(mermaids.single, pn)}
-            onExportFam={()  => scripts.single?.trim() && exportGENEOScript(scripts.single, pn)}
-            onExportGroomSvg={()  => svgs.groom     && exportSVG(svgs.groom,   `${pn}-groom.svg`)}
-            onExportGroomPng={()  => svgs.groom     && exportPNG(svgs.groom,   `${pn}-groom.png`)}
-            onExportGroomMd={()   => mermaids.groom && exportMarkdown(mermaids.groom, pn, 'groom')}
-            onExportGroomFam={()  => scripts.groom?.trim() && exportGENEOScript(scripts.groom, pn, 'groom')}
-            onExportBrideSvg={()  => svgs.bride     && exportSVG(svgs.bride,   `${pn}-bride.svg`)}
-            onExportBridePng={()  => svgs.bride     && exportPNG(svgs.bride,   `${pn}-bride.png`)}
-            onExportBrideMd={()   => mermaids.bride && exportMarkdown(mermaids.bride, pn, 'bride')}
-            onExportBrideFam={()  => scripts.bride?.trim() && exportGENEOScript(scripts.bride, pn, 'bride')}
-            onExportJson={() => {
-              const payload = isDual
-                ? { projectName: pn, event: currentEvent, version: '1.0', groom: models.groom, bride: models.bride, settings: { theme: currentTheme } }
-                : { projectName: pn, event: currentEvent, version: '1.0', nodes: models.single?.nodes || [], relations: models.single?.relations || [], settings: { theme: currentTheme } }
-              exportJSON(payload)
-            }}
-            onViewMermaid={() => { if (!mermaidModalCode.trim()) return alert('Compile a tree first.'); setShowMermaid(true); setSidebarOpen(false) }}
-            onConverter={() => { setShowConverter(true); setSidebarOpen(false) }}
-            onMermaidEditor={() => { setShowMmdEditor(true); setSidebarOpen(false) }}
-          />
-        </div>
-
         {/* Work area */}
-        <div className="flex flex-1 overflow-hidden min-h-0">
+        <div className="flex flex-col flex-1 overflow-hidden min-h-0">
+          <div className="flex flex-1 overflow-hidden min-h-0">
 
-          {/* Editor panel — full-width on mobile (toggled), 42% on md+ */}
-          <div
-            className={`flex-col border-r flex-shrink-0 overflow-hidden w-full md:w-[42%] ${mobileView === 'editor' ? 'flex' : 'hidden'} md:flex`}
-            style={{ borderColor: '#222238' }}>
-            <Editor
-              isDual={isDual}  activeSide={activeSide}  script={currentScript}
-              onScriptChange={updateScript}  onSideChange={switchSide}  onCompile={compile}
-            />
-          </div>
+            {/* Editor panel */}
+            <div
+              className={`flex-col border-r flex-shrink-0 overflow-hidden w-full md:w-[32%] ${mobileView === 'editor' ? 'flex' : 'hidden'} md:flex`}
+              style={{ borderColor: 'var(--vsc-border)' }}>
+              <Editor
+                script={script}
+                onScriptChange={setScript}
+                onCompile={() => compile()}
+                onCursorChange={setCursorPos}
+                projectName={projectName}
+                status={status}
+              />
+            </div>
 
-          {/* Preview panel — full-width on mobile (toggled), flex-1 on md+ */}
-          <div className={`flex-col flex-1 overflow-hidden min-h-0 ${mobileView === 'preview' ? 'flex' : 'hidden'} md:flex`}>
-            {!isDual ? (
-              <>
-                <CanvasHeader color="var(--ec)" label="Tree Preview" />
-                <CanvasViewport
-                  svgHtml={svgs.single}
-                  emptyMessage={'Write GENEOScript and press <strong>▶ Compile</strong>,<br>or tap <strong>Compile</strong> below to get started.'}
-                />
-              </>
-            ) : (
-              /* Dual canvas: side-by-side on md+, stacked on mobile */
-              <div className="flex flex-col md:flex-row flex-1 overflow-hidden min-h-0">
-                <div className="flex flex-col flex-1 border-b md:border-b-0 md:border-r overflow-hidden min-h-0"
-                  style={{ borderColor: '#222238', minHeight: 180 }}>
-                  <CanvasHeader color="#3b82f6" label="Groom's Family Tree" />
-                  <CanvasViewport svgHtml={svgs.groom} emptyMessage="Groom's family tree will appear here" />
+            {/* Preview panel */}
+            <div className={`flex-col flex-1 overflow-hidden min-h-0 ${mobileView === 'preview' ? 'flex' : 'hidden'} md:flex`}>
+              {/* Canvas header */}
+              <div className="flex items-center gap-0 border-b flex-shrink-0"
+                style={{ borderColor: 'var(--vsc-border)', background: 'var(--vsc-tabbar)', height: 35 }}>
+                <div className="flex items-center gap-2 px-4 h-full"
+                  style={{ borderTop: '1px solid var(--vsc-accent)', background: 'var(--vsc-bg)', borderRight: '1px solid var(--vsc-border)' }}>
+                  <span style={{ color: APP_COLOR, fontSize: 11 }}>◉</span>
+                  <span className="text-xs" style={{ color: 'var(--vsc-text)' }}>Tree Preview</span>
                 </div>
-                <div className="flex flex-col flex-1 overflow-hidden min-h-0" style={{ minHeight: 180 }}>
-                  <CanvasHeader color="#ec4899" label="Bride's Family Tree" />
-                  <CanvasViewport svgHtml={svgs.bride} emptyMessage="Bride's family tree will appear here" />
+                <div className="ml-auto flex items-center gap-3 px-3">
+                  {treeStats && (
+                    <>
+                      <span className="info-badge"><span style={{ color: '#569cd6' }}>⬡</span> {treeStats.persons} persons</span>
+                      <span className="info-badge"><span style={{ color: '#ce9178' }}>⇢</span> {treeStats.relations} relations</span>
+                    </>
+                  )}
+                  <span className="text-[10px]" style={{ color: 'var(--vsc-muted)' }}>Scroll · Drag · Pinch</span>
                 </div>
               </div>
-            )}
+              <CanvasViewport
+                svgHtml={svg}
+                onZoomChange={setCanvasZoom}
+                emptyMessage={'Write GENEOScript and press <strong>▶ Compile</strong>,<br>or load a sample to get started.'}
+              />
+            </div>
+
           </div>
 
+          {/* Console panel */}
+          <Console logs={consoleLogs} />
         </div>
+
       </main>
 
-      {/* Mobile bottom tab bar — hidden on md+ */}
-      <div className="flex md:hidden border-t flex-shrink-0" style={{ background: '#0e0e1a', borderColor: '#222238' }}>
-        <button
-          onClick={() => setMobileView('editor')}
-          className="flex-1 py-2.5 flex flex-col items-center gap-0.5 transition-colors"
-          style={{ color: mobileView === 'editor' ? 'var(--ec)' : '#686890' }}>
-          <span style={{ fontSize: 15, lineHeight: 1 }}>✏</span>
-          <span style={{ fontSize: 10, fontWeight: 700 }}>Editor</span>
-        </button>
-        <button
-          onClick={() => setSidebarOpen(v => !v)}
-          className="flex-1 py-2.5 flex flex-col items-center gap-0.5 text-muted transition-colors">
-          <span style={{ fontSize: 15, lineHeight: 1 }}>☰</span>
-          <span style={{ fontSize: 10, fontWeight: 700 }}>Menu</span>
-        </button>
-        <button
-          onClick={compile}
-          className="flex-1 py-2.5 flex flex-col items-center gap-0.5 transition-colors"
-          style={{ color: 'var(--ec)' }}>
-          <span style={{ fontSize: 15, lineHeight: 1 }}>▶</span>
-          <span style={{ fontSize: 10, fontWeight: 700 }}>Compile</span>
-        </button>
-        <button
-          onClick={() => setMobileView('preview')}
-          className="flex-1 py-2.5 flex flex-col items-center gap-0.5 transition-colors"
-          style={{ color: mobileView === 'preview' ? 'var(--ec)' : '#686890' }}>
-          <span style={{ fontSize: 15, lineHeight: 1 }}>◉</span>
-          <span style={{ fontSize: 10, fontWeight: 700 }}>Preview</span>
-        </button>
+      {/* Mobile bottom tab bar */}
+      <div className="flex md:hidden border-t flex-shrink-0"
+        style={{ background: 'var(--vsc-tabbar)', borderColor: 'var(--vsc-border)' }}>
+        {[['editor','✏','Editor'],['menu','☰','Menu'],['compile','▶','Compile'],['preview','◉','Preview']].map(([k,ic,lb]) => (
+          <button key={k}
+            onClick={() => k === 'compile' ? compile() : setMobileView(k)}
+            className="flex-1 py-2.5 flex flex-col items-center gap-0.5 transition-colors"
+            style={{ color: mobileView === k ? APP_COLOR : 'var(--vsc-muted)', fontSize: 10, fontWeight: 700 }}>
+            <span style={{ fontSize: 14, lineHeight: 1 }}>{ic}</span>
+            {lb}
+          </button>
+        ))}
       </div>
 
-      <Console logs={consoleLogs} />
+      <StatusBar
+        status={status}
+        lineCount={cursorPos.line}
+        colNum={cursorPos.col}
+        zoom={canvasZoom}
+      />
 
-      {/* Hidden file input */}
       <input ref={fileInputRef} type="file" hidden accept=".json,.md,.mmd,.txt,.gen" onChange={handleFileImport} />
 
-      {/* Modals */}
-      {showMermaid    && <MermaidModal     code={mermaidModalCode} onClose={() => setShowMermaid(false)} />}
-      {showHelp       && <HelpModal                                onClose={() => setShowHelp(false)} />}
+      {showMermaid    && <MermaidModal     code={mermaid} onClose={() => setShowMermaid(false)} />}
+      {showHelp       && <HelpModal                       onClose={() => setShowHelp(false)} />}
       {showConverter  && <ConverterModal
-        editorContent={currentScript}
-        onLoadIntoEditor={(text) => { if (isDual) setScripts(p => ({ ...p, [activeSide]: text })); else setScripts(p => ({ ...p, single: text })) }}
+        editorContent={script}
+        onLoadIntoEditor={setScript}
         onClose={() => setShowConverter(false)} />}
       {showMmdEditor  && <MermaidEditorModal
-        editorContent={currentScript} currentTheme={currentTheme}
-        onLoadIntoEditor={(text) => { if (isDual) setScripts(p => ({ ...p, [activeSide]: text })); else setScripts(p => ({ ...p, single: text })) }}
+        editorContent={script} currentTheme={currentTheme}
+        onLoadIntoEditor={setScript}
         onClose={() => setShowMmdEditor(false)} />}
     </div>
   )

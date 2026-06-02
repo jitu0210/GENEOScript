@@ -8,7 +8,7 @@ import {
 } from "react";
 
 const CanvasViewport = forwardRef(function CanvasViewport(
-  { svgHtml, emptyMessage },
+  { svgHtml, emptyMessage, onZoomChange },
   ref,
 ) {
   const vpRef = useRef(null);
@@ -21,7 +21,9 @@ const CanvasViewport = forwardRef(function CanvasViewport(
     if (!el) return;
     const { s, tx, ty } = stRef.current;
     el.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
-    setZoom(Math.round(s * 100));
+    const z = Math.round(s * 100);
+    setZoom(z);
+    onZoomChange?.(z);
   }, []);
 
   const zoomAt = useCallback(
