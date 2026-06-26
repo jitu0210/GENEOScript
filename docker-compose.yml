@@ -1,0 +1,16 @@
+services:
+  backend:
+    build: ./backend
+    container_name: geneoscript-backend
+    environment:
+      - PORT=5000
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: geneoscript-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

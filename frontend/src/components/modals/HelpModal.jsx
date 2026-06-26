@@ -8,6 +8,7 @@ const TABS = [
   { id: 'samples',    label: 'Samples'      },
   { id: 'canvas',     label: 'Canvas'       },
   { id: 'io',         label: 'Import/Export'},
+  { id: 'shortcuts',  label: 'Shortcuts'    },
   { id: 'example',    label: 'Full Example' },
 ]
 
@@ -96,6 +97,45 @@ const TAB_CONTENT = {
       <Table headers={['Format','Best For']} rows={[['SVG','Presentations, print, web embedding'],['PNG','WhatsApp, email (2× retina quality)'],['JPG','Smaller files with white background'],['Markdown','GitHub README, Notion, Obsidian'],['JSON Project','Save/share progress, re-importable']]} />
     </div>
   ),
+  shortcuts: () => (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">All keyboard shortcuts available in GENEOScript. These work globally unless the canvas or a modal has focus.</p>
+      <div className="text-xs font-bold uppercase tracking-widest text-muted">Editor</div>
+      <Table
+        headers={['Shortcut', 'Action']}
+        rows={[
+          ['<kbd class="bg-surface2 px-1.5 py-0.5 rounded text-[10px] font-mono">Ctrl + Enter</kbd>', 'Compile / re-render the tree'],
+          ['<kbd class="bg-surface2 px-1.5 py-0.5 rounded text-[10px] font-mono">Ctrl + Z</kbd>', 'Undo last edit'],
+          ['<kbd class="bg-surface2 px-1.5 py-0.5 rounded text-[10px] font-mono">Ctrl + Shift + Z</kbd> &nbsp;/&nbsp; <kbd class="bg-surface2 px-1.5 py-0.5 rounded text-[10px] font-mono">Ctrl + Y</kbd>', 'Redo'],
+          ['<kbd class="bg-surface2 px-1.5 py-0.5 rounded text-[10px] font-mono">Tab</kbd>', 'Indent 2 spaces at cursor'],
+        ]}
+      />
+      <div className="text-xs font-bold uppercase tracking-widest text-muted">Canvas</div>
+      <Table
+        headers={['Control', 'Action']}
+        rows={[
+          ['<kbd class="bg-surface2 px-1.5 py-0.5 rounded text-[10px] font-mono">Scroll wheel</kbd>', 'Zoom toward cursor'],
+          ['<kbd class="bg-surface2 px-1.5 py-0.5 rounded text-[10px] font-mono">Click + drag</kbd>', 'Pan the tree'],
+          ['<kbd class="bg-surface2 px-1.5 py-0.5 rounded text-[10px] font-mono">Pinch</kbd> (touch)', 'Pinch-to-zoom'],
+          ['<span style="font-family:monospace">+</span> button', 'Zoom in (×1.3 per click)'],
+          ['<span style="font-family:monospace">−</span> button', 'Zoom out (×0.77 per click)'],
+          ['<span style="font-family:monospace">Fit</span> button', 'Auto-scale tree to viewport'],
+          ['<span style="font-family:monospace">1:1</span> button', 'Reset zoom to 100%'],
+          ['<span style="font-family:monospace">[ ]</span> button', 'Toggle fullscreen'],
+        ]}
+      />
+      <div className="text-xs font-bold uppercase tracking-widest text-muted">Modals &amp; UI</div>
+      <Table
+        headers={['Control', 'Action']}
+        rows={[
+          ['<kbd class="bg-surface2 px-1.5 py-0.5 rounded text-[10px] font-mono">Esc</kbd>', 'Close any open modal or exit fullscreen'],
+          ['Click outside modal', 'Dismiss modal'],
+        ]}
+      />
+      <Tip>Undo history is kept in memory for the current session (up to 100 snapshots, grouped by ~600 ms of inactivity).</Tip>
+    </div>
+  ),
+
   example: () => (
     <div className="space-y-4">
       <p className="text-sm text-muted">A complete 3-generation nuclear family. Paste into the editor and hit Compile to see it rendered.</p>

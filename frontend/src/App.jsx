@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { SAMPLES, DEFAULT_SAMPLE } from './constants/samples.js'
 import { useLocalStorage } from './hooks/useLocalStorage.js'
+import { useUndoRedo } from './hooks/useUndoRedo.js'
 import { api } from './lib/api.js'
 import { exportSVG, exportPNG, exportJPG, exportMarkdown, exportGENEOScript, exportJSON } from './lib/export.js'
+import { encodeScript, decodeScript } from './lib/relations.js'
 
 import Header          from './components/Header.jsx'
 import Sidebar         from './components/Sidebar.jsx'
@@ -13,6 +15,7 @@ import MermaidModal    from './components/modals/MermaidModal.jsx'
 import HelpModal       from './components/modals/HelpModal.jsx'
 import ConverterModal  from './components/modals/ConverterModal.jsx'
 import MermaidEditorModal from './components/modals/MermaidEditorModal.jsx'
+import RelationFinderModal from './components/modals/RelationFinderModal.jsx'
 
 const APP_COLOR       = '#C8FF3E'
 const APP_COLOR_LIGHT = 'rgba(200,255,62,0.05)'
@@ -121,7 +124,25 @@ export default function App() {
   /* ── persistent state ── */
   const [projectName,  setProjectName]  = useLocalStorage('fam_projectName', 'My Family Tree')
   const [currentTheme, setCurrentTheme] = useLocalStorage('fam_theme',       'dark')
-  const [script,       setScript]       = useLocalStorage('fam_script',       '')
+  const [script,       setScriptLS]     = useLocalStorage('fam_script',       '')
+
+  /* ── undo / redo ── */
+  const { schedulePush, undo: undoScript, redo: redoScript, canUndo, canRedo } = useUndoRedo(script)
+
+  const setScript = useCallback((val) => {
+    setScriptLS(val)
+    schedulePush(val)
+  }, [setScriptLS, schedulePush])
+
+  const handleUndo = useCallback(() => {
+    const val = undoScript()
+    if (val !== undefined) setScriptLS(val)
+  }, [undoScript, setScriptLS])
+
+  const handleRedo = useCallback(() => {
+    const val = redoScript()
+    if (val !== undefined) setScriptLS(val)
+  }, [redoScript, setScriptLS])
 
   /* ── ui state ── */
   const [status,         setStatus]         = useState('idle')
@@ -138,11 +159,40 @@ export default function App() {
   const [mermaid, setMermaid] = useState('')
   const [model,   setModel]   = useState(null)
 
+  /* ── search ── */
+  const canvasRef = useRef(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedId,  setSelectedId]  = useState(null)
+
+  const _safeId = id => (id || '').replace(/[^a-zA-Z0-9_]/g, '_')
+
+  const matchedNodes = searchQuery.trim() && model?.nodes
+    ? model.nodes.filter(n =>
+        n.name?.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
+        n.id?.toLowerCase().includes(searchQuery.toLowerCase().trim())
+      )
+    : []
+
+  const highlightIds = selectedId
+    ? [_safeId(selectedId)]
+    : matchedNodes.map(n => _safeId(n.id))
+
+  const handleSearchChange = (q) => { setSearchQuery(q); setSelectedId(null) }
+  const handleSearchSelect = (id) => {
+    const next = selectedId === id ? null : id
+    setSelectedId(next)
+    if (next) canvasRef.current?.panToNode(_safeId(next))
+  }
+
   /* ── modals ── */
-  const [showMermaid,   setShowMermaid]   = useState(false)
-  const [showHelp,      setShowHelp]      = useState(false)
-  const [showConverter, setShowConverter] = useState(false)
-  const [showMmdEditor, setShowMmdEditor] = useState(false)
+  const [showMermaid,       setShowMermaid]       = useState(false)
+  const [showHelp,          setShowHelp]          = useState(false)
+  const [showConverter,     setShowConverter]     = useState(false)
+  const [showMmdEditor,     setShowMmdEditor]     = useState(false)
+  const [showRelFinder,     setShowRelFinder]     = useState(false)
+
+  /* ── share ── */
+  const [shareToast, setShareToast] = useState(false)
 
   const fileInputRef  = useRef(null)
   const importModeRef = useRef('json')
@@ -185,7 +235,26 @@ export default function App() {
       }
       setModel(res.model)
       setMermaid(res.mermaidCode)
-      setTreeStats({ persons: res.model.nodes.length, relations: res.model.relations.length })
+
+      const GEN_ORDER = ['G+4','G+3','G+2','G+1','G0','G-1','G-2','G-3']
+      const genMap = {}
+      for (const n of res.model.nodes) genMap[n.generation] = (genMap[n.generation] || 0) + 1
+      const genBreakdown = GEN_ORDER.filter(g => genMap[g]).map(g => ({ gen: g, count: genMap[g] }))
+      const nodesWithAge = res.model.nodes.filter(n => n.age !== null && n.age !== undefined)
+      const oldest   = nodesWithAge.length ? nodesWithAge.reduce((a, b) => a.age > b.age ? a : b) : null
+      const youngest = nodesWithAge.length ? nodesWithAge.reduce((a, b) => a.age < b.age ? a : b) : null
+      const maleCount   = res.model.nodes.filter(n => n.gender === 'M').length
+      const femaleCount = res.model.nodes.filter(n => n.gender === 'F').length
+
+      setTreeStats({
+        persons: res.model.nodes.length,
+        relations: res.model.relations.length,
+        genBreakdown,
+        oldest,
+        youngest,
+        maleCount,
+        femaleCount,
+      })
       const svgHtml = await renderMermaid(res.mermaidCode)
       setSvg(svgHtml)
       const errs = res.validationErrors
@@ -215,8 +284,20 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [compile])
 
-  /* ── boot ── */
+  /* ── boot (+ shared URL detection) ── */
   useEffect(() => {
+    const hash = window.location.hash
+    if (hash.startsWith('#share=')) {
+      try {
+        const shared = decodeScript(hash.slice(7))
+        window.history.replaceState(null, '', window.location.pathname)
+        setScriptLS(shared)
+        schedulePush(shared)
+        setConsoleLogs([{ type: 'info', message: 'Shared family tree loaded from URL link.', time: new Date() }])
+        setTimeout(() => compile(shared), 100)
+        return
+      } catch {}
+    }
     if (!script.trim()) {
       const initial = SAMPLES[DEFAULT_SAMPLE]
       setScript(initial)
@@ -225,6 +306,18 @@ export default function App() {
       setTimeout(() => compile(script), 100)
     }
   }, []) // eslint-disable-line
+
+  const handleShare = () => {
+    if (!script.trim()) return
+    const encoded = encodeScript(script)
+    const url = `${window.location.origin}${window.location.pathname}#share=${encoded}`
+    navigator.clipboard.writeText(url).then(() => {
+      setShareToast(true)
+      setTimeout(() => setShareToast(false), 2800)
+    }).catch(() => {
+      prompt('Copy this link to share your tree:', url)
+    })
+  }
 
   const loadSample = (key) => {
     const text = SAMPLES[key] || SAMPLES[DEFAULT_SAMPLE]
@@ -287,6 +380,7 @@ export default function App() {
         onProjectNameChange={setProjectName}  onThemeChange={setCurrentTheme}
         onHelp={() => setShowHelp(true)}  onCompile={() => compile()}
         onMenuToggle={() => setSidebarVisible(v => !v)}
+        onShare={handleShare}  shareToast={shareToast}  hasScript={!!script.trim()}
       />
 
       <main className="flex flex-1 overflow-hidden min-h-0">
@@ -300,6 +394,10 @@ export default function App() {
             activeSection={activeSection}
             hasSvg={!!svg}  hasMmd={!!mermaid}  hasScript={!!script.trim()}
             currentTheme={currentTheme}  onThemeChange={setCurrentTheme}
+            treeStats={treeStats}
+            hasModel={!!model}
+            searchQuery={searchQuery}  matchedNodes={matchedNodes}  selectedId={selectedId}
+            onSearchChange={handleSearchChange}  onSearchSelect={handleSearchSelect}
             onLoadSample={loadSample}  onClear={clearAll}
             onImportJson={() => { triggerImport('json') }}
             onImportMermaid={() => { triggerImport('mermaid') }}
@@ -312,6 +410,7 @@ export default function App() {
             onViewMermaid={() => { if (!mermaid.trim()) return alert('Compile a tree first.'); setShowMermaid(true) }}
             onConverter={() => setShowConverter(true)}
             onMermaidEditor={() => setShowMmdEditor(true)}
+            onRelFinder={() => { if (!model) return alert('Compile a tree first.'); setShowRelFinder(true) }}
           />
         )}
 
@@ -330,6 +429,10 @@ export default function App() {
                 onCursorChange={setCursorPos}
                 projectName={projectName}
                 status={status}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
+                canUndo={canUndo}
+                canRedo={canRedo}
               />
             </div>
 
@@ -354,7 +457,9 @@ export default function App() {
                 </div>
               </div>
               <CanvasViewport
+                ref={canvasRef}
                 svgHtml={svg}
+                highlightIds={highlightIds}
                 onZoomChange={setCanvasZoom}
                 emptyMessage={'Write GENEOScript and press <strong>▶ Compile</strong>,<br>or load a sample to get started.'}
               />
@@ -401,6 +506,7 @@ export default function App() {
         editorContent={script} currentTheme={currentTheme}
         onLoadIntoEditor={setScript}
         onClose={() => setShowMmdEditor(false)} />}
+      {showRelFinder  && <RelationFinderModal model={model} onClose={() => setShowRelFinder(false)} />}
     </div>
   )
 }

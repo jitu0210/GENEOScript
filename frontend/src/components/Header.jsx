@@ -1,6 +1,6 @@
 const STATUS_LABELS = { idle: 'Ready', compiling: 'Compiling…', ok: 'OK', warning: 'Warnings', error: 'Error' }
 
-export default function Header({ projectName, currentTheme, status, onProjectNameChange, onThemeChange, onHelp, onCompile, onMenuToggle }) {
+export default function Header({ projectName, currentTheme, status, onProjectNameChange, onThemeChange, onHelp, onCompile, onMenuToggle, onShare, shareToast, hasScript }) {
   return (
     <header className="flex items-center justify-between flex-shrink-0 select-none"
       style={{ height: 40, background: '#3c3c3c', borderBottom: '1px solid #252526', paddingLeft: 12, paddingRight: 10 }}>
@@ -58,6 +58,11 @@ export default function Header({ projectName, currentTheme, status, onProjectNam
         </select>
         <button onClick={onHelp} className="btn-ghost" style={{ fontSize: 11, padding: '3px 8px' }}>
           ? Help
+        </button>
+        <button onClick={onShare} disabled={!hasScript} title="Copy shareable link"
+          className="btn-ghost hidden sm:flex items-center gap-1"
+          style={{ fontSize: 11, padding: '3px 8px', opacity: hasScript ? 1 : 0.4, position: 'relative' }}>
+          {shareToast ? '✓ Copied!' : '⬡ Share'}
         </button>
         <button onClick={onCompile}
           className="btn-primary flex items-center gap-1.5"

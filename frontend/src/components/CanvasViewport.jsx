@@ -8,7 +8,7 @@ import {
 } from "react";
 
 const CanvasViewport = forwardRef(function CanvasViewport(
-  { svgHtml, emptyMessage, onZoomChange },
+  { svgHtml, emptyMessage, onZoomChange, highlightIds },
   ref,
 ) {
   const vpRef = useRef(null);
@@ -227,7 +227,52 @@ const CanvasViewport = forwardRef(function CanvasViewport(
     };
   }, [zoomAt, apply]);
 
-  useImperativeHandle(ref, () => ({ fit, reset }));
+  /* highlight matched nodes in SVG DOM */
+  useEffect(() => {
+    const container = innerRef.current
+    if (!container) return
+    container.querySelectorAll('g[id^="flowchart-"]').forEach(el => {
+      const rect = el.querySelector('rect')
+      if (!rect) return
+      rect.style.stroke = ''
+      rect.style.strokeWidth = ''
+      rect.style.filter = ''
+    })
+    if (!highlightIds || highlightIds.length === 0) return
+    const idSet = new Set(highlightIds)
+    container.querySelectorAll('g[id^="flowchart-"]').forEach(el => {
+      const m = el.id.match(/^flowchart-(.+)-\d+$/)
+      if (!m || !idSet.has(m[1])) return
+      const rect = el.querySelector('rect')
+      if (!rect) return
+      rect.style.stroke = '#C8FF3E'
+      rect.style.strokeWidth = '2.5px'
+      rect.style.filter = 'drop-shadow(0 0 8px rgba(200,255,62,0.6))'
+    })
+  }, [highlightIds, svgHtml])
+
+  /* pan canvas to center a specific node */
+  const panToNode = useCallback((safeNodeId) => {
+    const container = innerRef.current
+    const vp = vpRef.current
+    if (!container || !vp) return
+    let targetEl = null
+    container.querySelectorAll('g[id^="flowchart-"]').forEach(el => {
+      if (targetEl) return
+      const m = el.id.match(/^flowchart-(.+)-\d+$/)
+      if (m && m[1] === safeNodeId) targetEl = el
+    })
+    if (!targetEl) return
+    const vpRect = vp.getBoundingClientRect()
+    const elRect = targetEl.getBoundingClientRect()
+    const elCx = elRect.left + elRect.width / 2 - vpRect.left
+    const elCy = elRect.top + elRect.height / 2 - vpRect.top
+    stRef.current.tx += vpRect.width / 2 - elCx
+    stRef.current.ty += vpRect.height / 2 - elCy
+    apply()
+  }, [apply])
+
+  useImperativeHandle(ref, () => ({ fit, reset, panToNode }));
 
   return (
     <div

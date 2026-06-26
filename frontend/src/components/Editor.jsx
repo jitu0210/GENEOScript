@@ -2,7 +2,7 @@ import { useRef, useCallback, useEffect, useState } from 'react'
 
 const LINE_H = 20 // must match --line-h in CSS
 
-export default function Editor({ script, onScriptChange, onCompile, onCursorChange, projectName, status }) {
+export default function Editor({ script, onScriptChange, onCompile, onCursorChange, projectName, status, onUndo, onRedo, canUndo, canRedo }) {
   const textareaRef = useRef(null)
   const gutterRef   = useRef(null)
   const [activeLine, setActiveLine] = useState(1)
@@ -44,6 +44,13 @@ export default function Editor({ script, onScriptChange, onCompile, onCursorChan
   }, [status])
 
   const handleKeyDown = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+      e.preventDefault(); onUndo?.(); return
+    }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
+      e.preventDefault(); onRedo?.(); return
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); onCompile(); return }
     if (e.key === 'Tab') {
       e.preventDefault()
       const s = e.target.selectionStart
@@ -51,7 +58,6 @@ export default function Editor({ script, onScriptChange, onCompile, onCursorChan
       onScriptChange(v.slice(0, s) + '  ' + v.slice(e.target.selectionEnd))
       requestAnimationFrame(() => { e.target.selectionStart = e.target.selectionEnd = s + 2 })
     }
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); onCompile() }
   }
 
   const statusColor = { ok: '#4ec9b0', warning: '#cca700', error: '#f14c4c', compiling: '#75beff' }[status]
@@ -72,6 +78,16 @@ export default function Editor({ script, onScriptChange, onCompile, onCursorChan
         <div className="flex-1" />
         {/* editor actions */}
         <div className="flex items-center gap-1 px-2 h-full" style={{ borderLeft: '1px solid var(--vsc-border)' }}>
+          <button onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl+Z)"
+            style={{ color: canUndo ? '#858585' : '#3c3c3c', fontSize: 14, padding: '1px 5px', lineHeight: 1, cursor: canUndo ? 'pointer' : 'not-allowed' }}
+            className="transition-colors hover:text-white">
+            ↩
+          </button>
+          <button onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)"
+            style={{ color: canRedo ? '#858585' : '#3c3c3c', fontSize: 14, padding: '1px 5px', lineHeight: 1, cursor: canRedo ? 'pointer' : 'not-allowed' }}
+            className="transition-colors hover:text-white">
+            ↪
+          </button>
           <button onClick={onCompile} title="Compile (Ctrl+Enter)"
             style={{ color: 'var(--ec)', fontSize: 11, padding: '2px 8px', background: 'rgba(200,255,62,0.08)', border: '1px solid rgba(200,255,62,0.2)', borderRadius: 2 }}
             className="flex items-center gap-1 text-xs font-semibold transition-colors hover:bg-opacity-20">

@@ -32,7 +32,9 @@ function Item({ icon, label, onClick, disabled, accent, indent = 0 }) {
   )
 }
 
-export default function Sidebar({ activeSection, hasSvg, hasMmd, hasScript, currentTheme, onThemeChange, onLoadSample, onClear, onImportJson, onImportMermaid, onExportSvg, onExportPng, onExportJpg, onExportMd, onExportFam, onExportJson, onViewMermaid, onConverter, onMermaidEditor }) {
+const GEN_LABELS = { 'G+4': 'Great-Great GP', 'G+3': 'Great Grandparents', 'G+2': 'Grandparents', 'G+1': 'Parents', 'G0': 'Self / Siblings', 'G-1': 'Children', 'G-2': 'Grandchildren', 'G-3': 'Great-Grandchildren' }
+
+export default function Sidebar({ activeSection, hasSvg, hasMmd, hasScript, currentTheme, onThemeChange, treeStats, hasModel, searchQuery, matchedNodes, selectedId, onSearchChange, onSearchSelect, onLoadSample, onClear, onImportJson, onImportMermaid, onExportSvg, onExportPng, onExportJpg, onExportMd, onExportFam, onExportJson, onViewMermaid, onConverter, onMermaidEditor, onRelFinder }) {
   const [width, setWidth]         = useState(DEFAULT_W)
   const widthRef                  = useRef(DEFAULT_W)
   const [selectedSample, setSel]  = useState(DEFAULT_SAMPLE)
@@ -71,7 +73,68 @@ export default function Sidebar({ activeSection, hasSvg, hasMmd, hasScript, curr
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden" style={{ fontSize: 13 }}>
 
-        {activeSection === 'settings' ? (
+        {activeSection === 'search' ? (
+          /* ── SEARCH PANEL ─────────────────────────────────────── */
+          <div className="p-3 flex flex-col gap-2">
+            <div style={{ fontSize: 10, color: '#858585', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 2 }}>
+              Search Persons
+            </div>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={e => onSearchChange(e.target.value)}
+              placeholder="Name or ID…"
+              autoFocus
+              style={{
+                background: '#2d2d2d', border: '1px solid #474747', borderRadius: 3,
+                padding: '5px 8px', fontSize: 12, color: '#d4d4d4', width: '100%', outline: 'none',
+              }}
+            />
+            {!hasModel && (
+              <div style={{ fontSize: 11, color: '#585858', textAlign: 'center', paddingTop: 20 }}>
+                Compile a tree first to search persons.
+              </div>
+            )}
+            {hasModel && !searchQuery && (
+              <div style={{ fontSize: 11, color: '#585858', textAlign: 'center', paddingTop: 20 }}>
+                Type a name or ID to search the tree.
+              </div>
+            )}
+            {hasModel && searchQuery && matchedNodes.length === 0 && (
+              <div style={{ fontSize: 11, color: '#585858', textAlign: 'center', paddingTop: 20 }}>
+                No persons found for "{searchQuery}".
+              </div>
+            )}
+            {matchedNodes.length > 0 && (
+              <>
+                <div style={{ fontSize: 9, color: '#585858', textTransform: 'uppercase', letterSpacing: '.06em' }}>
+                  {matchedNodes.length} result{matchedNodes.length !== 1 ? 's' : ''} — click to focus
+                </div>
+                <div className="flex flex-col gap-1">
+                  {matchedNodes.map(n => {
+                    const isSelected = selectedId === n.id
+                    return (
+                      <div key={n.id} onClick={() => onSearchSelect(n.id)}
+                        style={{
+                          padding: '6px 8px', borderRadius: 3, cursor: 'pointer',
+                          background: isSelected ? 'rgba(200,255,62,0.08)' : '#1e1e1e',
+                          border: `1px solid ${isSelected ? 'rgba(200,255,62,0.35)' : '#2d2d2d'}`,
+                          transition: 'border-color .12s, background .12s',
+                        }}>
+                        <div style={{ fontSize: 12, color: isSelected ? 'var(--ec)' : '#d4d4d4', fontWeight: 500 }}>
+                          {n.name || n.id}
+                        </div>
+                        <div style={{ fontSize: 10, color: '#585858', marginTop: 1 }}>
+                          {n.generation}{n.age != null ? ` · ${n.age} yrs` : ''}{n.gender ? ` · ${n.gender === 'M' ? '♂' : '♀'}` : ''}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        ) : activeSection === 'settings' ? (
           <div className="p-3 flex flex-col gap-3">
             <div>
               <div style={{ fontSize: 10, color: '#858585', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 6 }}>Diagram Theme</div>
@@ -131,10 +194,75 @@ export default function Sidebar({ activeSection, hasSvg, hasMmd, hasScript, curr
 
             {/* TOOLS */}
             <Section title="Tools" icon="⚙" defaultOpen={false}>
+              <Item icon="⇌"  label="Find Relationship" onClick={onRelFinder}     indent={1} accent={hasModel ? '#C8FF3E' : undefined} disabled={!hasModel} />
               <Item icon="{ }" label="View Mermaid Code" onClick={onViewMermaid}   indent={1} />
               <Item icon="⇄"  label="Syntax Converter"  onClick={onConverter}     indent={1} />
               <Item icon="⊞"  label="Mermaid Editor"    onClick={onMermaidEditor} indent={1} />
             </Section>
+
+            {/* STATS */}
+            {treeStats && (
+              <Section title="Tree Stats" icon="◈" defaultOpen={true}>
+                <div style={{ padding: '4px 12px 8px' }}>
+                  {/* Summary row */}
+                  <div className="flex gap-2 mb-2">
+                    <div style={{ flex: 1, background: '#1e1e1e', borderRadius: 3, padding: '4px 6px', textAlign: 'center' }}>
+                      <div style={{ fontSize: 16, fontWeight: 700, color: '#569cd6' }}>{treeStats.persons}</div>
+                      <div style={{ fontSize: 9, color: '#585858', textTransform: 'uppercase', letterSpacing: '.05em' }}>Persons</div>
+                    </div>
+                    <div style={{ flex: 1, background: '#1e1e1e', borderRadius: 3, padding: '4px 6px', textAlign: 'center' }}>
+                      <div style={{ fontSize: 16, fontWeight: 700, color: '#ce9178' }}>{treeStats.relations}</div>
+                      <div style={{ fontSize: 9, color: '#585858', textTransform: 'uppercase', letterSpacing: '.05em' }}>Relations</div>
+                    </div>
+                  </div>
+
+                  {/* Gender row */}
+                  <div className="flex gap-2 mb-2">
+                    <div style={{ flex: 1, background: '#1e1e1e', borderRadius: 3, padding: '4px 6px', textAlign: 'center' }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#75beff' }}>{treeStats.maleCount} ♂</div>
+                      <div style={{ fontSize: 9, color: '#585858', textTransform: 'uppercase', letterSpacing: '.05em' }}>Male</div>
+                    </div>
+                    <div style={{ flex: 1, background: '#1e1e1e', borderRadius: 3, padding: '4px 6px', textAlign: 'center' }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#f090a0' }}>{treeStats.femaleCount} ♀</div>
+                      <div style={{ fontSize: 9, color: '#585858', textTransform: 'uppercase', letterSpacing: '.05em' }}>Female</div>
+                    </div>
+                  </div>
+
+                  {/* Oldest / Youngest */}
+                  {treeStats.oldest && (
+                    <div style={{ marginBottom: 4, padding: '3px 6px', background: '#1e1e1e', borderRadius: 3 }}>
+                      <span style={{ fontSize: 9, color: '#585858', textTransform: 'uppercase', letterSpacing: '.05em' }}>Oldest · </span>
+                      <span style={{ fontSize: 11, color: '#4ec9b0' }}>{treeStats.oldest.name}</span>
+                      <span style={{ fontSize: 10, color: '#585858' }}> ({treeStats.oldest.age} yrs)</span>
+                    </div>
+                  )}
+                  {treeStats.youngest && (
+                    <div style={{ marginBottom: 6, padding: '3px 6px', background: '#1e1e1e', borderRadius: 3 }}>
+                      <span style={{ fontSize: 9, color: '#585858', textTransform: 'uppercase', letterSpacing: '.05em' }}>Youngest · </span>
+                      <span style={{ fontSize: 11, color: 'var(--ec)' }}>{treeStats.youngest.name}</span>
+                      <span style={{ fontSize: 10, color: '#585858' }}> ({treeStats.youngest.age} yrs)</span>
+                    </div>
+                  )}
+
+                  {/* Generational breakdown */}
+                  <div style={{ fontSize: 9, color: '#585858', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>Generations</div>
+                  {treeStats.genBreakdown.map(({ gen, count }) => (
+                    <div key={gen} className="flex items-center gap-2" style={{ marginBottom: 3 }}>
+                      <div style={{ width: 36, fontSize: 9, color: '#858585', flexShrink: 0, fontFamily: 'monospace' }}>{gen}</div>
+                      <div style={{ flex: 1, height: 6, background: '#2d2d2d', borderRadius: 3, overflow: 'hidden' }}>
+                        <div style={{ height: '100%', width: `${Math.min(100, (count / treeStats.persons) * 100)}%`, background: 'var(--ec)', borderRadius: 3, opacity: .75 }} />
+                      </div>
+                      <div style={{ width: 20, fontSize: 10, color: '#858585', textAlign: 'right', flexShrink: 0 }}>{count}</div>
+                    </div>
+                  ))}
+                  {treeStats.genBreakdown.length > 0 && (
+                    <div style={{ fontSize: 9, color: '#3c3c3c', marginTop: 4 }}>
+                      {treeStats.genBreakdown.map(({ gen }) => GEN_LABELS[gen] ? `${gen}: ${GEN_LABELS[gen]}` : null).filter(Boolean).join(' · ')}
+                    </div>
+                  )}
+                </div>
+              </Section>
+            )}
 
             {/* DANGER */}
             <Section title="Workspace" icon="⊘" defaultOpen={false}>
