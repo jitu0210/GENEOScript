@@ -1,5 +1,5 @@
 ﻿{
-  "name": "famscript-backend",
+  "name": "geneoscript-backend",
   "version": "1.0.0",
   "description": "GENEOScript Visual Builder REST API",
   "main": "server.js",

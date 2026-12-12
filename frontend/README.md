@@ -16,7 +16,6 @@ Requires the backend running on http://localhost:5000 (proxied via Vite).
 
 | Key              | Value                              |
 |------------------|------------------------------------|
-| fam_event        | current event key (e.g. "wedding") |
-| fam_projectName  | project name string                |
-| fam_theme        | mermaid theme string               |
-| fam_scripts      | { single, groom, bride } scripts   |
+| geneo_projectName | project name string                |
+| geneo_theme       | mermaid theme string               |
+| geneo_script      | current editor script              |

@@ -2,7 +2,7 @@ const { parseGENEOScript }   = require('../services/parserService')
 const { validateGENEOScript } = require('../services/validatorService')
 const { generateMermaid }  = require('../services/mermaidService')
 
-/** POST /api/famscript/compile */
+/** POST /api/geneoscript/compile */
 exports.compile = (req, res) => {
   const { text } = req.body
   if (typeof text !== 'string')
@@ -22,7 +22,7 @@ exports.compile = (req, res) => {
   return res.json({ success: true, model, mermaidCode, validationErrors, parseErrors: [] })
 }
 
-/** POST /api/famscript/parse */
+/** POST /api/geneoscript/parse */
 exports.parse = (req, res) => {
   const { text } = req.body
   if (typeof text !== 'string')
@@ -30,7 +30,7 @@ exports.parse = (req, res) => {
   return res.json(parseGENEOScript(text))
 }
 
-/** POST /api/famscript/validate */
+/** POST /api/geneoscript/validate */
 exports.validate = (req, res) => {
   const model = req.body
   if (!model || !Array.isArray(model.nodes))
@@ -38,7 +38,7 @@ exports.validate = (req, res) => {
   return res.json({ errors: validateGENEOScript(model) })
 }
 
-/** POST /api/famscript/generate */
+/** POST /api/geneoscript/generate */
 exports.generate = (req, res) => {
   const model = req.body
   if (!model || !Array.isArray(model.nodes))

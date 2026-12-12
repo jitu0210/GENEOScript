@@ -16,10 +16,10 @@ Runs on http://localhost:5000
 
 | Method | Path                    | Body                   | Returns                          |
 |--------|-------------------------|------------------------|----------------------------------|
-| POST   | /api/famscript/compile  | { text }               | { success, model, mermaidCode, validationErrors, parseErrors } |
-| POST   | /api/famscript/parse    | { text }               | { nodes, relations, parseErrors } |
-| POST   | /api/famscript/validate | model                  | { errors }                        |
-| POST   | /api/famscript/generate | model                  | { mermaidCode }                   |
+| POST   | /api/geneoscript/compile  | { text }               | { success, model, mermaidCode, validationErrors, parseErrors } |
+| POST   | /api/geneoscript/parse    | { text }               | { nodes, relations, parseErrors } |
+| POST   | /api/geneoscript/validate | model                  | { errors }                        |
+| POST   | /api/geneoscript/generate | model                  | { mermaidCode }                   |
 | POST   | /api/import/json        | { text }               | model + mermaidCode               |
 | POST   | /api/import/mermaid     | { text }               | model + mermaidCode               |
 | POST   | /api/convert            | { mode, input }        | { output, stats }                 |

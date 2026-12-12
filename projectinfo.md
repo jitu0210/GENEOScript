@@ -366,12 +366,12 @@ GENEOScript/
 │   ├── package.json            ← Backend dependencies (express, cors, nodemon)
 │   │
 │   ├── routes/
-│   │   ├── famscript.js        ← POST /api/famscript/* (compile, parse, validate, generate)
+│   │   ├── geneoscript.js        ← POST /api/geneoscript/* (compile, parse, validate, generate)
 │   │   ├── import.js           ← POST /api/import/* (json, mermaid)
 │   │   └── convert.js          ← POST /api/convert (5-mode converter)
 │   │
 │   ├── controllers/
-│   │   ├── famscriptController.js  ← Handles compile / parse / validate / generate
+│   │   ├── geneoscriptController.js  ← Handles compile / parse / validate / generate
 │   │   ├── importController.js     ← Handles JSON and Mermaid file imports
 │   │   └── convertController.js   ← Handles all 5 conversion modes
 │   │
@@ -427,8 +427,8 @@ GENEOScript/
 #### `backend/server.js`
 Application entry point. Creates an Express app, registers CORS and JSON body parser middleware, mounts the three route groups, exposes a `/api/health` ping endpoint, and starts listening on `PORT` (default 5000).
 
-#### `backend/routes/famscript.js`
-Mounts four routes under `/api/famscript`:
+#### `backend/routes/geneoscript.js`
+Mounts four routes under `/api/geneoscript`:
 - `POST /compile` — full pipeline: parse → validate → generate Mermaid
 - `POST /parse` — parser only, returns raw model
 - `POST /validate` — validator only, takes a model object
@@ -441,7 +441,7 @@ Mounts four routes under `/api/famscript`:
 #### `backend/routes/convert.js`
 - `POST /api/convert` — accepts `{ mode, input }`, returns `{ output, stats }`
 
-#### `backend/controllers/famscriptController.js`
+#### `backend/controllers/geneoscriptController.js`
 Orchestrates the compile pipeline. On `compile`: parses text, short-circuits on parse errors, runs validator, runs Mermaid generator, returns full result including `validationErrors` and `mermaidCode`.
 
 #### `backend/controllers/importController.js`
@@ -587,7 +587,7 @@ All requests use `Content-Type: application/json`. Base URL: `http://localhost:5
 
 ---
 
-### POST `/famscript/compile`
+### POST `/geneoscript/compile`
 
 Full pipeline: parse → validate → generate Mermaid.
 
@@ -619,7 +619,7 @@ Full pipeline: parse → validate → generate Mermaid.
 
 ---
 
-### POST `/famscript/generate`
+### POST `/geneoscript/generate`
 
 Mermaid generator only. Accepts an existing model.
 

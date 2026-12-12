@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const ctrl   = require('../controllers/famscriptController');
+const ctrl   = require('../controllers/geneoscriptController');
 
 router.post('/compile',  ctrl.compile);
 router.post('/parse',    ctrl.parse);

@@ -12,8 +12,8 @@ async function post(endpoint, body) {
 }
 
 export const api = {
-  compile:       (text)        => post('/famscript/compile',  { text }),
-  generate:      (model)       => post('/famscript/generate', model),
+  compile:       (text)        => post('/geneoscript/compile',  { text }),
+  generate:      (model)       => post('/geneoscript/generate', model),
   importJson:    (text)        => post('/import/json',        { text }),
   importMermaid: (text)        => post('/import/mermaid',     { text }),
   convert:       (mode, input) => post('/convert',            { mode, input }),

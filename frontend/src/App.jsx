@@ -122,9 +122,9 @@ function SettingsIcon() {
 
 export default function App() {
   /* ── persistent state ── */
-  const [projectName,  setProjectName]  = useLocalStorage('fam_projectName', 'My Family Tree')
-  const [currentTheme, setCurrentTheme] = useLocalStorage('fam_theme',       'dark')
-  const [script,       setScriptLS]     = useLocalStorage('fam_script',       '')
+  const [projectName,  setProjectName]  = useLocalStorage('geneo_projectName', 'My Family Tree')
+  const [currentTheme, setCurrentTheme] = useLocalStorage('geneo_theme',       'dark')
+  const [script,       setScriptLS]     = useLocalStorage('geneo_script',       '')
 
   /* ── undo / redo ── */
   const { schedulePush, undo: undoScript, redo: redoScript, canUndo, canRedo } = useUndoRedo(script)
